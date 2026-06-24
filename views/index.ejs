@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Pembelian</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🛒 Admin Panel - Pembelian Toko</h1>
+
+    <div class="card">
+      <h2>➕ Tambah Pembelian</h2>
+      
+      <!-- Tabel Produk Tersedia -->
+      <div class="product-list">
+        <h3>📦 Produk Tersedia</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Produk</th>
+              <th>Harga</th>
+              <th>Stok</th>
+              <th>Jumlah Beli</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% products.forEach(p => { %>
+              <tr>
+                <td><%= p.name %></td>
+                <td>Rp <%= p.price.toLocaleString('id-ID') %></td>
+                <td>
+                  <span class="stock-badge <%= p.quantity > 10 ? 'stock-high' : (p.quantity > 0 ? 'stock-low' : 'stock-out') %>">
+                    <%= p.quantity %>
+                  </span>
+                </td>
+                <td>
+                  <input type="number" 
+                         id="qty-<%= p.id %>" 
+                         min="0" 
+                         max="<%= p.quantity %>" 
+                         value="0" 
+                         class="qty-input"
+                         data-id="<%= p.id %>"
+                         data-name="<%= p.name %>"
+                         data-price="<%= p.price %>"
+                         data-stock="<%= p.quantity %>">
+                </td>
+                <td>
+                  <button type="button" 
+                          class="btn btn-add" 
+                          onclick="addToCart(<%= p.id %>)"
+                          <%= p.quantity === 0 ? 'disabled' : '' %>>
+                    ➕ Tambah
+                  </button>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Keranjang Belanja -->
+      <div class="cart-section">
+        <h3>🛒 Keranjang Belanja</h3>
+        <form action="/purchase" method="POST" id="cartForm">
+          <div id="cartItems">
+            <p class="empty-cart">Keranjang masih kosong. Silakan tambahkan produk.</p>
+          </div>
+          
+          <div id="cartTotal" style="display: none;">
+            <div class="total-section">
+              <strong>Total: <span id="totalPrice">Rp 0</span></strong>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="btnCheckout">
+              ✅ Proses Pembelian
+            </button>
+            <button type="button" class="btn btn-secondary btn-block" onclick="clearCart()">
+              🗑️ Kosongkan Keranjang
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Riwayat Pembelian -->
+    <div class="card">
+      <h2>📋 Riwayat Pembelian</h2>
+      <% if (purchases.length === 0) { %>
+        <p>Belum ada data pembelian.</p>
+      <% } else { %>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Waktu</th>
+              <th>Detail Produk</th>
+              <th>Total Harga</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% purchases.forEach(p => { %>
+              <tr>
+                <td>#<%= p.id %></td>
+                <td><%= new Date(p.purchase_date).toLocaleString('id-ID', {dateStyle: 'short', timeStyle: 'short'}) %></td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-info" onclick="showDetail('<%= p.id %>')">
+                    📋 Lihat Detail
+                  </button>
+                </td>
+                <td><strong>Rp <%= p.total_price.toLocaleString('id-ID') %></strong></td>
+                <td>
+                  <span class="badge <%= p.status === 'active' ? 'badge-active' : 'badge-cancelled' %>">
+                    <%= p.status === 'active' ? '✅ Aktif' : '❌ Dibatalkan' %>
+                  </span>
+                </td>
+                <td>
+                  <% if (p.status === 'active') { %>
+                    <form action="/cancel/<%= p.id %>" method="POST" style="display:inline;">
+                      <button type="submit" 
+                              class="btn btn-danger btn-sm" 
+                              onclick="return confirm('Yakin batalkan pembelian #<%= p.id %>? Stok akan dikembalikan.')">
+                        ❌ Cancel
+                      </button>
+                    </form>
+                  <% } else { %>
+                    <span class="text-muted">-</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Modal Detail Pembelian -->
+  <div id="detailModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal()">&times;</span>
+      <h2>📋 Detail Pembelian</h2>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script>
+    let cart = [];
+
+    // Tambah produk ke keranjang
+    function addToCart(productId) {
+      const qtyInput = document.getElementById(`qty-${productId}`);
+      const qty = parseInt(qtyInput.value);
+      const stock = parseInt(qtyInput.dataset.stock);
+      const name = qtyInput.dataset.name;
+      const price = parseInt(qtyInput.dataset.price);
+
+      if (qty <= 0) {
+        alert('Jumlah harus lebih dari 0');
+        return;
+      }
+
+      if (qty > stock) {
+        alert('Stok tidak mencukupi!');
+        return;
+      }
+
+      // Cek apakah produk sudah ada di keranjang
+      const existingItem = cart.find(item => item.product_id === productId);
+      
+      if (existingItem) {
+        const newQty = existingItem.quantity + qty;
+        if (newQty > stock) {
+          alert(`Total melebihi stok! Maksimal ${stock - existingItem.quantity} lagi.`);
+          return;
+        }
+        existingItem.quantity = newQty;
+      } else {
+        cart.push({
+          product_id: productId,
+          name: name,
+          price: price,
+          quantity: qty
+        });
+      }
+
+      qtyInput.value = 0;
+      renderCart();
+    }
+
+    // Render keranjang
+    function renderCart() {
+      const cartItems = document.getElementById('cartItems');
+      const cartTotal = document.getElementById('cartTotal');
+      
+      if (cart.length === 0) {
+        cartItems.innerHTML = '<p class="empty-cart">Keranjang masih kosong. Silakan tambahkan produk.</p>';
+        cartTotal.style.display = 'none';
+        return;
+      }
+
+      cartTotal.style.display = 'block';
+      
+      let html = '<table class="cart-table"><thead><tr><th>Produk</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th><th>Aksi</th></tr></thead><tbody>';
+      let total = 0;
+
+      cart.forEach((item, index) => {
+        const subtotal = item.price * item.quantity;
+        total += subtotal;
+        html += `
+          <tr>
+            <td>${item.name}</td>
+            <td>Rp ${item.price.toLocaleString('id-ID')}</td>
+            <td>
+              <input type="number" 
+                     class="cart-qty" 
+                     value="${item.quantity}" 
+                     min="1" 
+                     max="${getStock(item.product_id)}"
+                     onchange="updateCartItem(${index}, this.value)">
+            </td>
+            <td>Rp ${subtotal.toLocaleString('id-ID')}</td>
+            <td>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeFromCart(${index})">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      cartItems.innerHTML = html;
+      document.getElementById('totalPrice').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+
+      // Update hidden inputs untuk form submission
+      updateFormInputs();
+    }
+
+    // Update cart item quantity
+    function updateCartItem(index, newQty) {
+      newQty = parseInt(newQty);
+      const stock = getStock(cart[index].product_id);
+      
+      if (newQty <= 0) {
+        removeFromCart(index);
+        return;
+      }
+      
+      if (newQty > stock) {
+        alert(`Stok tidak mencukupi! Maksimal ${stock}.`);
+        renderCart();
+        return;
+      }
+      
+      cart[index].quantity = newQty;
+      renderCart();
+    }
+
+    // Hapus item dari keranjang
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    // Kosongkan keranjang
+    function clearCart() {
+      if (confirm('Yakin ingin mengosongkan keranjang?')) {
+        cart = [];
+        renderCart();
+      }
+    }
+
+    // Get stock dari input field
+    function getStock(productId) {
+      const input = document.querySelector(`[data-id="${productId}"]`);
+      return input ? parseInt(input.dataset.stock) : 0;
+    }
+
+    // Update hidden form inputs
+    function updateFormInputs() {
+      const form = document.getElementById('cartForm');
+      // Remove old hidden inputs
+      form.querySelectorAll('.cart-input').forEach(el => el.remove());
+      
+      cart.forEach((item, index) => {
+        const inputProduct = document.createElement('input');
+        inputProduct.type = 'hidden';
+        inputProduct.name = `cart[${index}][product_id]`;
+        inputProduct.value = item.product_id;
+        inputProduct.className = 'cart-input';
+        
+        const inputQty = document.createElement('input');
+        inputQty.type = 'hidden';
+        inputQty.name = `cart[${index}][quantity]`;
+        inputQty.value = item.quantity;
+        inputQty.className = 'cart-input';
+        
+        form.appendChild(inputProduct);
+        form.appendChild(inputQty);
+      });
+    }
+
+    // Modal detail pembelian
+    function showDetail(purchaseId) {
+      fetch(`/purchase-detail/${purchaseId}`)
+        .then(res => res.json())
+        .then(data => {
+          let html = `<p><strong>ID Pembelian:</strong> #${data.id}</p>`;
+          html += `<p><strong>Tanggal:</strong> ${new Date(data.purchase_date).toLocaleString('id-ID')}</p>`;
+          html += `<p><strong>Status:</strong> ${data.status === 'active' ? '✅ Aktif' : '❌ Dibatalkan'}</p>`;
+          html += '<table><thead><tr><th>Produk</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th></tr></thead><tbody>';
+          
+          data.items.forEach(item => {
+            html += `
+              <tr>
+                <td>${item.name}</td>
+                <td>Rp ${item.price.toLocaleString('id-ID')}</td>
+                <td>${item.quantity}</td>
+                <td>Rp ${(item.price * item.quantity).toLocaleString('id-ID')}</td>
+              </tr>
+            `;
+          });
+          
+          html += '</tbody></table>';
+          html += `<p><strong>Total:</strong> Rp ${data.total_price.toLocaleString('id-ID')}</p>`;
+          
+          document.getElementById('detailContent').innerHTML = html;
+          document.getElementById('detailModal').style.display = 'block';
+        });
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('detailModal');
+      if (event.target == modal) {
+        modal.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
