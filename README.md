@@ -47,60 +47,104 @@ http://localhost:3000
 
 ## Struktur Proyek
 admin-pembelian-toko/
+
 ├── views/
+
 │   └── index.ejs          # Template halaman utama (keranjang, tabel, modal)
+
 ├── public/
+
 │   └── style.css          # Styling responsif
+
 ├── db.js                  # Konfigurasi database & seed data
+
 ├── server.js              # Server Express & routes
+
 ├── package.json           # Dependensi & script
+
 ├── .gitignore             # File yang diabaikan Git
+
 ├── README.md              # Dokumentasi
+
 └── toko.db                # Database SQLite (otomatis dibuat)
+
 
 ## Struktur Database
 ### Tabel: products
 Kolom	    Tipe	    Keterangan
+
 id	        INTEGER	    Primary Key
+
 name	    TEXT	    Nama produk
+
 price	    REAL	    Harga satuan
+
 created_at	DATETIME	Waktu dibuat
+
 
 ### Tabel: stock
 Kolom	    Tipe	    Keterangan
+
 id	        INTEGER	    Primary Key
+
 product_id	INTEGER	    Foreign Key produk
+
 quantity	INTEGER	    Jumlah stok
+
 updated_at	DATETIME	Waktu update stok
+
 
 ### Tabel: purchases
 Kolom	        Tipe	    Keterangan
+
 id	            INTEGER	    Primary Key
+
 total_price	    REAL	    Total harga seluruh item
+
 status	        TEXT	    'active' atau 'cancelled'
+
 purchase_date	DATETIME	Waktu pembelian
+
 
 ### Tabel: purchase_items
 Kolom	    Tipe	Keterangan
+
 id	        INTEGER	Primary Key
+
 purchase_id	INTEGER	Foreign Key purchases
+
 product_id	INTEGER	Foreign Key produk
+
 quantity	INTEGER	Jumlah per produk
+
 price	    REAL	Harga satuan saat dibeli
+
 subtotal	REAL	Subtotal (price × quantity)
+
 
 ## 10 Produk Default
 No	Nama Produk	        Harga	    Stok Awal
+
 1	Beras 5kg	        Rp 65.000	100
+
 2	Gula Pasir 1kg	    Rp 14.500	100
+
 3	Minyak Goreng 2L	Rp 32.000	100
+
 4	Telur Ayam 1kg	    Rp 28.000	100
+
 5	Tepung Terigu 1kg	Rp 12.000	100
+
 6	Susu UHT 1L	        Rp 18.000	100
+
 7	Kopi Bubuk 250g	    Rp 25.000	100
+
 8	Teh Celup 25pcs	    Rp 8.000	100
+
 9	Sabun Mandi Batang	Rp 5.000	100
+
 10	Sampo 200ml	        Rp 21.000	100
+
 
 ## Panduan Penggunaan
 ### Menambah Pembelian
@@ -135,11 +179,17 @@ Untuk monitoring dan debugging:
 
 ## Teknologi
 Teknologi	Versi	Keterangan
+
 Node.js	    v18+	Runtime JavaScript
+
 Express.js	4.18+	Web framework
+
 EJS	        3.1+	Template engine
+
 sql.js	    1.10+	SQLite via WebAssembly
+
 CSS Vanilla	-	    Styling responsif
+
 
 ## ⚠️ Catatan Penting
 1. Database (toko.db) otomatis dibuat saat pertama kali aplikasi dijalankan
@@ -169,4 +219,5 @@ Proyek ini dibuat untuk keperluan tes/portofolio. Bebas digunakan dan dimodifika
 # Kontak
 Untuk pertanyaan atau masalah:
 Buka Issues
+
 Email: farizsidki28@gmail.com
