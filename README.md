@@ -33,7 +33,7 @@ Dibangun menggunakan **Node.js**, **Express.js**, **EJS**, dan **SQLite** (via `
 ## Cara Menjalankan
 
 ### 1. Clone Repository
-git clone https://github.com/usernameanda/admin-pembelian-toko.git
+git clone https://github.com/farizsidki/admin-panel.git
 cd admin-pembelian-toko
 
 ### 2. Install Dependensi
